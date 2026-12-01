@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_explore"
+        android:icon="@android:drawable/ic_dialog_map"
+        android:title="Explore" />
+    <item
+        android:id="@+id/nav_ecowatch"
+        android:icon="@drawable/ic_nav_ecowatch"
+        android:title="EcoWatch" />
+    <item
+        android:id="@+id/nav_ecoconnect"
+        android:icon="@drawable/ic_nav_ecoconnect"
+        android:title="EcoConnect" />
+    <item
+        android:id="@+id/nav_ecorank"
+        android:icon="@drawable/ic_nav_ecorank"
+        android:title="EcoRank" />
+
+    <item
+        android:id="@+id/nav_profile"
+        android:icon="@drawable/ic_nav_profile"
+        android:title="Profile" />
+</menu>
