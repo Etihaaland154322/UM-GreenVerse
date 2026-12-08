@@ -411,7 +411,7 @@ public class EcoWatchFragment extends Fragment {
         com.google.firebase.firestore.DocumentReference reportRef =
                 db.collection(COLLECTION_REPORTS).document(reportId);
         db.runTransaction(transaction -> {
-                    DocumentSnapshot snapshot = transaction.get(reportRef).getResult();
+                    DocumentSnapshot snapshot = transaction.get(reportRef);
                     String currentStatus = value(snapshot.getData() == null
                             ? new HashMap<>() : snapshot.getData(), "status", "Open");
                     if (!"Open".equalsIgnoreCase(currentStatus)) {
@@ -471,7 +471,7 @@ public class EcoWatchFragment extends Fragment {
             com.google.firebase.firestore.DocumentReference reportRef =
                     db.collection(COLLECTION_REPORTS).document(reportId);
             db.runTransaction(transaction -> {
-                        DocumentSnapshot snapshot = transaction.get(reportRef).getResult();
+                        DocumentSnapshot snapshot = transaction.get(reportRef);
                         Map<String, Object> existing = snapshot.getData() == null
                                 ? new HashMap<>() : snapshot.getData();
                         String currentStatus = value(existing, "status", "Open");
@@ -510,7 +510,7 @@ public class EcoWatchFragment extends Fragment {
         com.google.firebase.firestore.DocumentReference reportRef =
                 db.collection(COLLECTION_REPORTS).document(reportId);
         db.runTransaction(transaction -> {
-                    DocumentSnapshot snapshot = transaction.get(reportRef).getResult();
+                    DocumentSnapshot snapshot = transaction.get(reportRef);
                     Map<String, Object> data = snapshot.getData() == null
                             ? new HashMap<>() : snapshot.getData();
                     if (Boolean.TRUE.equals(data.get("pointsAwarded"))) return false;
@@ -571,7 +571,7 @@ public class EcoWatchFragment extends Fragment {
     private Button dialogButton(String text) {
         Button button = new Button(requireContext());
         button.setText(text);
-        button.setTextAllCaps(false);
+        button.setAllCaps(false);
         return button;
     }
 
