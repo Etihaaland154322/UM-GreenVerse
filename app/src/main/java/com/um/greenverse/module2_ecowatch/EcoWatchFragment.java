@@ -408,16 +408,28 @@ public class EcoWatchFragment extends Fragment {
             showToast("Please log in to claim a task.");
             return;
         }
-        Map<String, Object> update = new HashMap<>();
-        update.put("claimedBy", uid);
-        update.put("status", "Claimed");
-        update.put("updatedAt", Timestamp.now());
-        db.collection(COLLECTION_REPORTS).document(reportId).update(update)
+        com.google.firebase.firestore.DocumentReference reportRef =
+                db.collection(COLLECTION_REPORTS).document(reportId);
+        db.runTransaction(transaction -> {
+                    DocumentSnapshot snapshot = transaction.get(reportRef).getResult();
+                    String currentStatus = value(snapshot.getData() == null
+                            ? new HashMap<>() : snapshot.getData(), "status", "Open");
+                    if (!"Open".equalsIgnoreCase(currentStatus)) {
+                        throw new IllegalStateException("This report has already been claimed or resolved.");
+                    }
+                    Map<String, Object> update = new HashMap<>();
+                    update.put("claimedBy", uid);
+                    update.put("status", "Claimed");
+                    update.put("updatedAt", Timestamp.now());
+                    transaction.update(reportRef, update);
+                    return null;
+                })
                 .addOnSuccessListener(unused -> {
                     showToast("Task claimed. Upload an after photo when resolved.");
                     loadReports();
                 })
-                .addOnFailureListener(error -> showToast("Could not claim task: " + error.getLocalizedMessage()));
+                .addOnFailureListener(error -> showToast("Could not claim task: " +
+                        (error.getLocalizedMessage() == null ? "It may already be claimed." : error.getLocalizedMessage())));
     }
 
     private void showResolveDialog(String reportId) {
@@ -456,16 +468,30 @@ public class EcoWatchFragment extends Fragment {
             if (!task.isSuccessful() && task.getException() != null) throw task.getException();
             return imageRef.getDownloadUrl();
         }).addOnSuccessListener(downloadUri -> {
-            Map<String, Object> update = new HashMap<>();
-            update.put("afterPhotoUrl", downloadUri.toString());
-            update.put("resolutionNote", note.getText().toString().trim());
-            update.put("status", "Resolved");
-            update.put("resolvedBy", uid);
-            update.put("resolvedAt", Timestamp.now());
-            update.put("updatedAt", Timestamp.now());
-            db.collection(COLLECTION_REPORTS).document(reportId).update(update)
+            com.google.firebase.firestore.DocumentReference reportRef =
+                    db.collection(COLLECTION_REPORTS).document(reportId);
+            db.runTransaction(transaction -> {
+                        DocumentSnapshot snapshot = transaction.get(reportRef).getResult();
+                        Map<String, Object> existing = snapshot.getData() == null
+                                ? new HashMap<>() : snapshot.getData();
+                        String currentStatus = value(existing, "status", "Open");
+                        String claimedBy = value(existing, "claimedBy", "");
+                        if (!"Claimed".equalsIgnoreCase(currentStatus) || !uid.equals(claimedBy)) {
+                            throw new IllegalStateException("Only the current task owner can resolve this report.");
+                        }
+                        Map<String, Object> update = new HashMap<>();
+                        update.put("afterPhotoUrl", downloadUri.toString());
+                        update.put("resolutionNote", note.getText().toString().trim());
+                        update.put("status", "Resolved");
+                        update.put("resolvedBy", uid);
+                        update.put("resolvedAt", Timestamp.now());
+                        update.put("updatedAt", Timestamp.now());
+                        update.put("pointsAwarded", false);
+                        transaction.update(reportRef, update);
+                        return true;
+                    })
                     .addOnSuccessListener(unused -> {
-                        EcoPointManager.awardPoints(uid, 20, "EcoWatch", "Resolved an environmental report");
+                        awardResolutionPointsOnce(reportId, uid);
                         resolveDialog.dismiss();
                         showToast("Resolution submitted. You earned 20 EcoPoints.");
                         loadReports();
@@ -478,6 +504,24 @@ public class EcoWatchFragment extends Fragment {
             resolveDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
             showToast("Could not upload proof: " + error.getLocalizedMessage());
         });
+    }
+
+    private void awardResolutionPointsOnce(String reportId, String uid) {
+        com.google.firebase.firestore.DocumentReference reportRef =
+                db.collection(COLLECTION_REPORTS).document(reportId);
+        db.runTransaction(transaction -> {
+                    DocumentSnapshot snapshot = transaction.get(reportRef).getResult();
+                    Map<String, Object> data = snapshot.getData() == null
+                            ? new HashMap<>() : snapshot.getData();
+                    if (Boolean.TRUE.equals(data.get("pointsAwarded"))) return false;
+                    transaction.update(reportRef, "pointsAwarded", true);
+                    return true;
+                })
+                .addOnSuccessListener(shouldAward -> {
+                    if (Boolean.TRUE.equals(shouldAward)) {
+                        EcoPointManager.awardPoints(uid, 20, "EcoWatch", "Resolved an environmental report");
+                    }
+                });
     }
 
     private LinearLayout dialogContainer() {
