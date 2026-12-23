@@ -15,13 +15,16 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.um.greenverse.MainActivity;
 import com.um.greenverse.R;
+import com.um.greenverse.core.SessionManager;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -50,11 +53,7 @@ public class RegisterFragment extends Fragment {
             ViewGroup container,
             Bundle state
     ) {
-        View view = inflater.inflate(
-                R.layout.fragment_register,
-                container,
-                false
-        );
+        View view = inflater.inflate(R.layout.fragment_register, container, false);
 
         auth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
@@ -63,8 +62,7 @@ public class RegisterFragment extends Fragment {
         emailInput = view.findViewById(R.id.register_email);
         collegeInput = view.findViewById(R.id.register_college);
         passwordInput = view.findViewById(R.id.register_password);
-        confirmPasswordInput =
-                view.findViewById(R.id.register_confirm_password);
+        confirmPasswordInput = view.findViewById(R.id.register_confirm_password);
 
         progress = view.findViewById(R.id.register_progress);
         registerButton = view.findViewById(R.id.register_button);
@@ -81,16 +79,14 @@ public class RegisterFragment extends Fragment {
         String email = emailInput.getText().toString().trim();
         String college = collegeInput.getText().toString().trim();
         String password = passwordInput.getText().toString();
-        String confirmPassword =
-                confirmPasswordInput.getText().toString();
+        String confirmPassword = confirmPasswordInput.getText().toString();
 
         if (TextUtils.isEmpty(fullName)) {
             nameInput.setError("Enter your full name");
             return;
         }
 
-        if (TextUtils.isEmpty(email)
-                || !Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+        if (TextUtils.isEmpty(email) || !Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             emailInput.setError("Enter a valid email");
             return;
         }
@@ -105,55 +101,40 @@ public class RegisterFragment extends Fragment {
             return;
         }
 
-        String residentialCollege = college.isEmpty()
-                ? DEFAULT_COLLEGE
-                : college;
+        String residentialCollege = college.isEmpty() ? DEFAULT_COLLEGE : college;
 
         setLoading(true);
 
         auth.createUserWithEmailAndPassword(email, password)
                 .addOnSuccessListener(result -> {
                     FirebaseUser user = result.getUser();
-
                     if (user == null) {
                         setLoading(false);
                         showMessage("Could not create account.");
                         return;
                     }
 
-                    UserProfileChangeRequest request =
-                            new UserProfileChangeRequest.Builder()
-                                    .setDisplayName(fullName)
-                                    .build();
+                    UserProfileChangeRequest request = new UserProfileChangeRequest.Builder()
+                            .setDisplayName(fullName)
+                            .build();
 
                     user.updateProfile(request)
                             .addOnCompleteListener(profileTask -> {
                                 if (!isAdded()) return;
 
                                 if (!profileTask.isSuccessful()) {
-                                    rollbackUser(
-                                            user,
-                                            "Could not save account name."
-                                    );
+                                    rollbackUser(user, "Could not save account name.");
                                     return;
                                 }
 
-                                saveUserDocument(
-                                        user,
-                                        fullName,
-                                        email,
-                                        residentialCollege
-                                );
+                                saveUserDocument(user, fullName, email, residentialCollege);
                             });
                 })
                 .addOnFailureListener(error -> {
                     if (!isAdded()) return;
 
                     setLoading(false);
-                    showMessage(
-                            "Registration failed: "
-                                    + error.getLocalizedMessage()
-                    );
+                    showMessage("Registration failed: " + error.getLocalizedMessage());
                 });
     }
 
@@ -166,9 +147,7 @@ public class RegisterFragment extends Fragment {
         Timestamp now = Timestamp.now();
 
         Map<String, Object> profile = new HashMap<>();
-
         profile.put("userId", user.getUid());
-
         // Compatibility fields used by existing project modules.
         profile.put("uid", user.getUid());
         profile.put("name", fullName);
@@ -191,26 +170,26 @@ public class RegisterFragment extends Fragment {
                 .addOnSuccessListener(unused -> {
                     if (!isAdded()) return;
 
-                    setLoading(false);
-                    Toast.makeText(
-                            requireContext(),
-                            "Account created successfully.",
-                            Toast.LENGTH_SHORT
-                    ).show();
+                    new SessionManager(requireContext())
+                            .saveUserSession(user.getUid(), fullName, email, residentialCollege);
 
-                    // Return to the previous screen after registration.
-                    requireActivity()
-                            .getSupportFragmentManager()
-                            .popBackStack();
+                    if (getActivity() instanceof MainActivity) {
+                        ((MainActivity) getActivity()).updateDrawerGreeting();
+                    }
+
+                    setLoading(false);
+                    Toast.makeText(requireContext(), "Account created successfully.", Toast.LENGTH_SHORT).show();
+
+                    FragmentManager fm = requireActivity().getSupportFragmentManager();
+                    fm.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+                    fm.beginTransaction()
+                            .replace(R.id.fragment_container, new ProfileFragment())
+                            .commit();
                 })
                 .addOnFailureListener(error -> {
                     if (!isAdded()) return;
 
-                    rollbackUser(
-                            user,
-                            "Could not save profile: "
-                                    + error.getLocalizedMessage()
-                    );
+                    rollbackUser(user, "Could not save profile: " + error.getLocalizedMessage());
                 });
     }
 
@@ -219,21 +198,16 @@ public class RegisterFragment extends Fragment {
             if (!isAdded()) return;
 
             setLoading(false);
-
             String resultMessage = message;
             if (!task.isSuccessful()) {
-                resultMessage +=
-                        " The authentication account could not be removed.";
+                resultMessage += " The authentication account could not be removed.";
             }
-
             showMessage(resultMessage);
         });
     }
 
     private void openLogin() {
-        requireActivity()
-                .getSupportFragmentManager()
-                .popBackStack();
+        requireActivity().getSupportFragmentManager().popBackStack();
     }
 
     private void setLoading(boolean loading) {
@@ -243,10 +217,8 @@ public class RegisterFragment extends Fragment {
     }
 
     private void showMessage(String message) {
-        Toast.makeText(
-                requireContext(),
-                message,
-                Toast.LENGTH_LONG
-        ).show();
+        if (isAdded()) {
+            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+        }
     }
 }

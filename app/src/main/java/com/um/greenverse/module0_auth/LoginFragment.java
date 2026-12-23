@@ -17,6 +17,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.um.greenverse.MainActivity;
 import com.um.greenverse.R;
 
 public class LoginFragment extends Fragment {
@@ -83,16 +84,25 @@ public class LoginFragment extends Fragment {
                     passwordInput.setText("");
                     setLoading(false);
 
-                    // Return to the existing profile screen after successful login.
-                    requireActivity()
-                            .getSupportFragmentManager()
-                            .popBackStack();
-
                     Toast.makeText(
                             requireContext(),
                             "Logged in successfully.",
                             Toast.LENGTH_SHORT
                     ).show();
+
+                    if (getActivity() instanceof MainActivity) {
+                        ((MainActivity) getActivity()).updateDrawerGreeting();
+                    }
+
+                    // Return to the existing profile screen after successful login.
+                    if (getActivity() instanceof MainActivity) {
+                        ((MainActivity) getActivity()).updateDrawerGreeting();
+                    }
+                    requireActivity()
+                            .getSupportFragmentManager()
+                            .beginTransaction()
+                            .replace(R.id.fragment_container, new ProfileFragment())
+                            .commit();
                 })
                 .addOnFailureListener(error -> {
                     if (!isAdded()) return;

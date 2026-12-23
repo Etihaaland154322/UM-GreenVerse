@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@color/greenverse_surface"
     android:fillViewport="true"
-    tools:context=".module0_auth.LoginFragment">
+    tools:context=".module0_auth.ProfileFragment">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,7 +16,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="GreenVerse account"
+            android:text="GreenVerse Profile"
             android:textColor="@color/greenverse_green_dark"
             android:textSize="28sp"
             android:textStyle="bold" />
@@ -26,72 +26,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Sign in to save your environmental actions and points."
+            android:text="Manage your account and track your EcoPoints."
             android:textColor="@color/greenverse_text_secondary"
             android:textSize="14sp" />
-
-        <!-- Authentication Form -->
-        <LinearLayout
-            android:id="@+id/auth_form"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:orientation="vertical">
-
-            <EditText
-                android:id="@+id/input_name"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="Full name (for registration)"
-                android:inputType="textCapWords" />
-
-            <EditText
-                android:id="@+id/input_email"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:hint="UM email"
-                android:inputType="textEmailAddress" />
-
-            <EditText
-                android:id="@+id/input_college"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:hint="Residential college (optional)"
-                android:inputType="textCapWords" />
-
-            <EditText
-                android:id="@+id/input_password"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:hint="Password (at least 6 characters)"
-                android:inputType="textPassword" />
-
-            <Button
-                android:id="@+id/button_login"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="Log in"
-                android:textAllCaps="false" />
-
-            <Button
-                android:id="@+id/button_register"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Create account"
-                android:textAllCaps="false" />
-
-            <Button
-                android:id="@+id/button_reset_password"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Forgot password?"
-                android:textAllCaps="false" />
-
-        </LinearLayout>
 
         <!-- Account Panel -->
         <LinearLayout
@@ -99,8 +36,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"
-            android:orientation="vertical"
-            android:visibility="gone">
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/text_avatar"
